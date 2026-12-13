@@ -68,22 +68,14 @@
 
 ## Architecture
 
-```text
-┌───────────────────────────┐       ┌──────────────────────────┐       ┌──────────────────────────┐
-│   vinewood-launcher.exe   │ ────► │       vinewood.exe       │ ────► │     vinewood-loader      │
-│  (Tauri v2 + TypeScript)  │       │  (CLI & Host Runtime)    │       │  (PE64 + IAT + TLS/CPU)  │
-└───────────────────────────┘       └──────────────────────────┘       └────────────┬─────────────┘
-                                                                                    │
-                                                                                    ▼
-┌────────────────────────────────────┐       ┌────────────────────────────────────────────────────┐
-│           vinewood-hle             │ ◄───► │             Target PE64 Binary (User)              │
-│ xmem · DirectStorage · Audio · KBM │       └──────────────────────────────────────┬─────────────┘
-└────────────────────────────────────┘                                              │
-                                                                                    ▼
-┌────────────────────────────────────┐       ┌────────────────────────────────────────────────────┐
-│  vinewood-shader + pipeline cache  │ ◄───► │                   vinewood-gpu                   │
-│   DXIL Translation · Blob Cache    │       │ D3D12.X -> Host DX12 · Cardmem · Pacing · Upscalers│
-└────────────────────────────────────┘       └────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    Launcher["vinewood-launcher.exe<br/>Tauri v2 + TypeScript"] -->|launches and configures| CLI["vinewood.exe<br/>CLI and Host Runtime"]
+    CLI --> Loader["vinewood-loader<br/>PE64, IAT, TLS"]
+    Loader --> Target["Target PE64 Binary<br/>User-Supplied"]
+    Target <--> HLE["vinewood-hle<br/>xmem, DirectStorage, Audio, Input"]
+    Target <--> GPU["vinewood-gpu<br/>D3D12.X to DX12, Cardmem, Pacing"]
+    GPU <--> Shader["vinewood-shader + vinewood-pipeline<br/>DXIL Translation and Blob Cache"]
 ```
 
 ### Repository Layout
