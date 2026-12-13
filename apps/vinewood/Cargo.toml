@@ -1,0 +1,52 @@
+[package]
+name = "vinewood"
+description = "Command-line front end: inspect, census, convert, run."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "vinewood"
+path = "src/main.rs"
+
+[dependencies]
+vinewood-core.workspace = true
+vinewood-pe.workspace = true
+vinewood-loader.workspace = true
+vinewood-hle.workspace = true
+vinewood-shader = { workspace = true, features = ["host"] }
+vinewood-game.workspace = true
+# Only for the diagnostics build's counting allocator (`main.rs` `HEAP`).
+vinewood-gpu.workspace = true
+mimalloc.workspace = true
+anyhow.workspace = true
+blake3.workspace = true
+memchr.workspace = true
+clap.workspace = true
+walkdir.workspace = true
+vinewood-tracy.workspace = true
+vinewood-ultrawide.workspace = true
+tracing.workspace = true
+
+[features]
+# Debug-level logs and the debugging switches (frame capture, stack dumps,
+# the host debug layer, scripted keys). Off in a plain release build.
+diagnostics = [
+    "vinewood-core/diagnostics",
+    "vinewood-gpu/diagnostics",
+    "vinewood-hle/diagnostics",
+    "vinewood-loader/diagnostics",
+    "vinewood-shader/diagnostics",
+]
+# A Tracy profiler client (`vinewood-tracy`): zones, frame marks, plots and
+# thread names for `tracy-profiler` or `tracy-capture` to read. Off in the
+# release and diag builds.
+tracy = ["vinewood-tracy/tracy"]
+# NVIDIA's Aftermath on Windows (`vinewood-gpu` `aftermath.rs`, `VINEWOOD_AFTERMATH`): built only
+# when asked for (`--features aftermath`).
+aftermath = ["vinewood-hle/aftermath"]
+
+[lints]
+workspace = true
