@@ -585,6 +585,7 @@ fn make_empty(host: &'static crate::host::Host, device: &ID3D12Device5) -> Optio
             ScratchAccelerationStructureData: scratch.GetGPUVirtualAddress(),
         };
         l4.BuildRaytracingAccelerationStructure(&desc, None);
+        l4.ResourceBarrier(&[resource_uav_barrier(&structure)]);
     }
     list.note_gpu_work();
     list.keep(&scratch);
@@ -3963,14 +3964,11 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool)
     };
     // SAFETY: a live buffer.
     let base = scratch.as_ref().map_or(0, |s| unsafe { s.GetGPUVirtualAddress() });
-    // If a preparation pass started this batch, it already ordered prior
-    // title work. The output transitions above order the decoded build inputs.
-    let mut before = Vec::new();
-    if !passes {
-        // Scoped to the destination resources the builds write (and to the
-        // layer's scratch, when it is ours); global only if none is known.
-        before.extend(uav_barriers_or_global(build_resources.iter().chain(scratch.iter())));
-    }
+    // Always order prior GPU reads/writes on destination BLAS/TLAS structures
+    // and scratch buffers before building, even when a decode/instance compute
+    // pass ran earlier on the same list (those passes only barrier their own
+    // pool/output buffers).
+    let mut before = uav_barriers_or_global(build_resources.iter().chain(scratch.iter()));
     if let Some(p) = &post {
         before.push(transition(&p.resource, D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_UNORDERED_ACCESS));
     }

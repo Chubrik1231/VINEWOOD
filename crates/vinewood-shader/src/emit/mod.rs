@@ -171,6 +171,16 @@ pub fn loop_limit() -> u32 {
     })
 }
 
+/// Explicit opt-in emergency TDR loop guard (`VINEWOOD_SHADER_TDR_LOOP_CAP=1`).
+/// Disabled by default so translated shaders execute up to [`loop_limit`]
+/// (`1 << 20`) without cutting long loops short at 128/256/4096 iterations.
+pub(super) fn tdr_loop_cap() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var_os("VINEWOOD_SHADER_TDR_LOOP_CAP").is_some_and(|v| v == "1")
+    })
+}
+
 /// Whether a lane stopped by the iteration limit ([`loop_limit`]) says so:
 /// with the `diagnostics` feature and `VINEWOOD_LOOP_REPORT` set (not `0`),
 /// the back edge that stops it stores the program's hash and the loop

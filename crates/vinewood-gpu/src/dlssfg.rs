@@ -1972,15 +1972,12 @@ fn streamline_frame(
     SL_PRESENTS.store(recent_presents(SL_PRESENTS.load(Relaxed), continuous, state), Relaxed);
     let (status, presented) = if let Some((status, presented, most)) = state {
         // The panel's shown rate (F9) counts only the frames Streamline actually
-        // generated. Allow a brief post-rearm grace window (5 presents) so
-        // Alt-Tab recovery does not flicker to 1x, but never fabricate generated
-        // frames when DLSS-G has genuinely stopped (#157).
-        let grace = REARM_GRACE.fetch_update(Relaxed, Relaxed, |n| Some(n.saturating_sub(1))).unwrap_or(0);
+        // generated (`presented >= 2`); never fabricate generated frames during
+        // post-rearm grace windows.
+        let _ = REARM_GRACE.fetch_update(Relaxed, Relaxed, |n| Some(n.saturating_sub(1)));
         let extra = if presented >= 2 {
             REARM_GRACE.store(0, Relaxed);
             presented - 1
-        } else if status == 0 && focused && grace > 0 {
-            active_count
         } else {
             0
         };

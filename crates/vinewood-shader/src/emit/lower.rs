@@ -15871,9 +15871,9 @@ impl<'a> Lower<'a> {
         // loop cut at 64 it ran 90 frames. Raise them again once shaders
         // stop reading data that is not there yet.)
         let limit = match super::loop_limit() {
-            LOOP_LIMIT if self.s.pixel => 1 << 7,
-            LOOP_LIMIT if self.s.mesh.is_some() || self.s.threads.is_none() => 1 << 8,
-            LOOP_LIMIT => 1 << 12,
+            LOOP_LIMIT if super::tdr_loop_cap() && self.s.pixel => 1 << 7,
+            LOOP_LIMIT if super::tdr_loop_cap() && (self.s.mesh.is_some() || self.s.threads.is_none()) => 1 << 8,
+            LOOP_LIMIT if super::tdr_loop_cap() => 1 << 12,
             named => named,
         };
         let limit = self.s.m.i32(limit);

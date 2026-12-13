@@ -4614,6 +4614,14 @@ pub(crate) fn late() -> bool {
     *ON.get_or_init(|| std::env::var_os("VINEWOOD_GPU_TIMING").is_none())
 }
 
+/// `VINEWOOD_STRICT_PRESENT_SYNC=1` forces full GPU fence settlement before
+/// `Present`, ensuring all queued command lists and residency operations finish
+/// prior to presentation and frame-time measurement.
+fn strict_present_sync() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("VINEWOOD_STRICT_PRESENT_SYNC").is_some_and(|v| v == "1"))
+}
+
 /// Told when something joins [`LINE`], for the thread that lands flights
 /// ([`late`]); [`LINE_MOVED`] stays the word for the thread that looks at
 /// what queues hold.
@@ -15683,7 +15691,12 @@ impl Host {
             let flown = match slot {
                 Some(i) => {
                     let flown = self.execute_own(copy);
-                    p.ahead[i].1 = flown;
+                    if flown == 0 {
+                        tracing::warn!(frame, "present: async copy submission did not return a flight fence; settling synchronously");
+                        settle_now(WHY_SYNC);
+                    } else {
+                        p.ahead[i].1 = flown;
+                    }
                     flown
                 }
                 None => {
@@ -15691,6 +15704,9 @@ impl Host {
                     0
                 }
             };
+            if strict_present_sync() {
+                settle_now(WHY_SYNC);
+            }
             #[cfg(feature = "diagnostics")]
             crate::passrec::rows_sent(rows, flown);
             if let Some(panel) = overlay {
@@ -15709,7 +15725,13 @@ impl Host {
                 let (sync_interval, flags) = present_params();
                 if let Some(h) = p.waitable {
                     // SAFETY: waitable handle from `GetFrameLatencyWaitableObject`.
-                    WaitForSingleObject(HANDLE(h as *mut std::ffi::c_void), 100);
+                    let wait_rc = WaitForSingleObject(HANDLE(h as *mut std::ffi::c_void), 100);
+                    if wait_rc != windows::Win32::Foundation::WAIT_OBJECT_0 {
+                        static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+                        if !WARNED.swap(true, Ordering::Relaxed) {
+                            tracing::warn!(wait_rc = wait_rc.0, "present: swapchain waitable object did not signal within 100ms (said once)");
+                        }
+                    }
                 }
                 let present_t0 = std::time::Instant::now();
                 presented(p.swap_chain.Present(sync_interval, flags));

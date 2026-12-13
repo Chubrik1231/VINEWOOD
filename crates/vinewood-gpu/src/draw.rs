@@ -2090,12 +2090,19 @@ pub(crate) fn take_frame() -> Vec<String> {
 /// Draws, mesh dispatches and dispatches recorded but not run on the host
 /// (no host pipeline) since the last call.
 pub(crate) fn take_dropped() -> u64 {
-    DROPPED.swap(0, Ordering::Relaxed)
+    let n = DROPPED.swap(0, Ordering::Relaxed);
+    DROPPED_TOTAL.fetch_add(n, Ordering::Relaxed);
+    n
 }
 
 /// Draws and dispatches dropped since the last [`take_dropped`].
 pub(crate) fn dropped_now() -> u64 {
     DROPPED.load(Ordering::Relaxed)
+}
+
+/// Cumulative draws and dispatches dropped since startup.
+pub(crate) fn dropped_total() -> u64 {
+    DROPPED_TOTAL.load(Ordering::Relaxed).saturating_add(DROPPED.load(Ordering::Relaxed))
 }
 /// A root SRV's dynamic slot in a list, and the host copy it shows.
 type RootSlot = (u32, Option<std::sync::Arc<crate::shadow::Shadow>>);
@@ -2620,6 +2627,7 @@ fn meets(joined: &[(u64, u64)], (start, end): (u64, u64)) -> bool {
     joined.get(k).is_some_and(|r| r.0 < end)
 }
 static DROPPED: AtomicU64 = AtomicU64::new(0);
+static DROPPED_TOTAL: AtomicU64 = AtomicU64::new(0);
 
 /// Marks the last traced draw as not run on the host.
 #[cfg(feature = "diagnostics")]

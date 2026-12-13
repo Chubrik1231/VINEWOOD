@@ -809,8 +809,11 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
         }
     }
     start(p, REQUESTED);
-    if p.shaders.iter().any(|shader| shader.cull) {
-        wait_for(p, frame);
+    if p.shaders.iter().any(|shader| shader.cull) || strict_pso_wait() {
+        let skip_quad = p.base.is_some() && !p.lasting() && !quad_variant_waits();
+        if !skip_quad {
+            wait_for(p, frame);
+        }
     } else if waits_for_all() {
         // Non-lasting quad mask variants seamlessly fall back to their base
         // pipeline (`draw::State::quad_pipeline`) while workers finish building
@@ -828,11 +831,33 @@ pub(crate) fn ready(p: &Arc<Pending>) -> Option<&HostPipeline> {
     p.made.get()?.as_ref()
 }
 
+/// `VINEWOOD_STRICT_PSO_WAIT=1` (default) forces synchronous waits on all
+/// eligible draw/dispatch pipelines so uncompiled PSOs never silently drop
+/// geometry. Set `VINEWOOD_STRICT_PSO_WAIT=0` (or `VINEWOOD_WAIT_PIPELINES=0`)
+/// to allow non-blocking async geometry skipping.
+pub(crate) fn strict_pso_wait() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = match std::env::var("VINEWOOD_STRICT_PSO_WAIT").ok().as_deref().map(str::trim) {
+            Some("0" | "false" | "off") => false,
+            Some(_) => true,
+            None => !matches!(
+                std::env::var("VINEWOOD_WAIT_PIPELINES").ok().as_deref().map(str::trim),
+                Some("0" | "false" | "off")
+            ),
+        };
+        tracing::info!(strict = on, "pipelines: strict synchronous PSO wait (VINEWOOD_STRICT_PSO_WAIT)");
+        on
+    })
+}
+
 /// `VINEWOOD_WAIT_PIPELINES=1` forces synchronous waits even on depth-tested world
-/// geometry and shadow PSOs (useful for deterministic benchmarks or debugging).
+/// geometry and shadow PSOs (alias for `VINEWOOD_STRICT_PSO_WAIT=1`).
 fn wait_all_graphics() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("VINEWOOD_WAIT_PIPELINES").is_some_and(|v| v == "1"))
+    *ON.get_or_init(|| {
+        std::env::var_os("VINEWOOD_WAIT_PIPELINES").is_some_and(|v| v == "1") || strict_pso_wait()
+    })
 }
 
 /// `VINEWOOD_QUAD_VARIANT_WAIT=1` restores synchronous waiting on non-lasting quad

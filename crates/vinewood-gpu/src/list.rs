@@ -2420,8 +2420,8 @@ mod state {
         with_state(this, |list, s| s.dispatch_mesh(list, x));
     }
     /// `DispatchMeshX(x, flags, indirect arguments, payload)`.
-    /// shortcut: dispatches whose group count is in GPU memory (indirect)
-    /// are dropped; make them ExecuteIndirect when the title uses them.
+    /// When `indirect != 0`, executes via `State::execute_indirect` (`MESH`
+    /// kind = 10, stride = 12, max = 1) rather than dropping indirect mesh work.
     pub(super) extern "system" fn dispatch_mesh_x(
         this: This,
         x: u32,
@@ -2432,8 +2432,22 @@ mod state {
         let _zone = vinewood_tracy::zone_fine!("list: mesh dispatch");
         super::count_draw();
         if indirect != 0 {
-            static ONCE: std::sync::Once = std::sync::Once::new();
-            ONCE.call_once(|| tracing::warn!("mesh dispatches: an indirect one dropped (said once)"));
+            const MESH: u32 = 10;
+            let mut ran = false;
+            with_state(this, |list, s| {
+                ran = s.execute_indirect(list, (MESH, 12, 1), indirect, None);
+                s.queried(list, ran);
+            });
+            if !ran {
+                super::INDIRECT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                static ONCE: std::sync::Once = std::sync::Once::new();
+                ONCE.call_once(|| {
+                    tracing::warn!(
+                        address = format_args!("{indirect:#x}"),
+                        "mesh dispatches: indirect DispatchMeshX could not execute and was dropped (said once)"
+                    );
+                });
+            }
             return;
         }
         with_state(this, |list, s| s.dispatch_mesh(list, x));
