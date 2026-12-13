@@ -96,6 +96,18 @@ flowchart LR
 
 ---
 
+## Minimum PC Specifications (~25–30 FPS)
+
+| Component | Minimum Specification |
+|---|---|
+| **CPU** | AMD Ryzen 7 5700X (8 cores / 16 threads, `x86-64-v3`) |
+| **GPU** | NVIDIA GeForce RTX 5060 Ti 8 GB (8 GB VRAM) |
+| **RAM** | 32 GB System Memory |
+| **Storage** | 250 GB available space (SSD recommended) |
+| **OS** | Windows 10 / 11 x64 |
+
+---
+
 ## Building from Source
 
 ### Prerequisites
