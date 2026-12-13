@@ -98,4 +98,4 @@ cargo test
 ## License & Attribution
 
 VINEWOOD is free software licensed under the **GNU General Public License v3.0** (`LICENSE`).
-This repository is a modified fork derived from the original upstream `larp` / `VODKA` project under GNU GPL v3.0; all original upstream copyright notices in source files are preserved.
+All original upstream copyright notices in source files are preserved.
