@@ -68,14 +68,22 @@
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Launcher["vinewood-launcher.exe\n(Tauri v2 + TypeScript)"] -->|launches & configures| CLI["vinewood.exe\n(CLI & Host Runner)"]
-    CLI --> Loader["vinewood-loader\n(PE64 + IAT + TLS)"]
-    Loader --> Target["Target PE64 Binary\n(User-Supplied)"]
-    Target <--> HLE["vinewood-hle\n(xmem · DirectStorage · Audio · Input)"]
-    Target <--> GPU["vinewood-gpu\n(D3D12.X → Host DX12 · Cardmem · Pacing)"]
-    GPU <--> Shader["vinewood-shader & vinewood-pipeline\n(DXIL Translation + Blob Cache)"]
+```text
+┌───────────────────────────┐       ┌──────────────────────────┐       ┌──────────────────────────┐
+│   vinewood-launcher.exe   │ ────► │       vinewood.exe       │ ────► │     vinewood-loader      │
+│  (Tauri v2 + TypeScript)  │       │  (CLI & Host Runtime)    │       │  (PE64 + IAT + TLS/CPU)  │
+└───────────────────────────┘       └──────────────────────────┘       └────────────┬─────────────┘
+                                                                                    │
+                                                                                    ▼
+┌────────────────────────────────────┐       ┌────────────────────────────────────────────────────┐
+│           vinewood-hle             │ ◄───► │             Target PE64 Binary (User)              │
+│ xmem · DirectStorage · Audio · KBM │       └──────────────────────────────────────┬─────────────┘
+└────────────────────────────────────┘                                              │
+                                                                                    ▼
+┌────────────────────────────────────┐       ┌────────────────────────────────────────────────────┐
+│  vinewood-shader + pipeline cache  │ ◄───► │                   vinewood-gpu                   │
+│   DXIL Translation · Blob Cache    │       │ D3D12.X -> Host DX12 · Cardmem · Pacing · Upscalers│
+└────────────────────────────────────┘       └────────────────────────────────────────────────────┘
 ```
 
 ### Repository Layout
