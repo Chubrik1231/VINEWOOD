@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/License-GPL--3.0-181B20?style=for-the-badge&labelColor=0B0C0E" alt="License: GPL-3.0" />
   <img src="https://img.shields.io/badge/Platform-Windows%20x64-181B20?style=for-the-badge&labelColor=0B0C0E" alt="Platform: Windows x64" />
   <img src="https://img.shields.io/badge/Rust-1.98.1-181B20?style=for-the-badge&labelColor=0B0C0E" alt="Rust 1.98.1" />
-  <img src="https://img.shields.io/badge/UI-Tauri%20v2-181B20?style=for-the-badge&labelColor=0B0C0E" alt="Tauri v2" />
+  <img src="https://img.shields.io/badge/UI-Tauri%20v2-181B20?style=for-the-badge&labelColor=0B0C0E" alt="Tauri v2" /> 
   <img src="https://img.shields.io/badge/Target-D3D12.X-181B20?style=for-the-badge&labelColor=0B0C0E" alt="Target: D3D12.X" />
 </p>
 
