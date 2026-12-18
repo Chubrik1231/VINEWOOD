@@ -180,4 +180,4 @@ All runtime paths and tuning knobs can be configured via the launcher, `settings
 
 VINEWOOD is free software licensed under the **[GNU General Public License v3.0](LICENSE)**.
 
-This repository is a modified fork derived from the original upstream `larp` / `VODKA` project under GNU GPL v3.0. All original upstream copyright notices in source files are preserved.
+This repository is a modified fork derived from the original upstream `larp` project under GNU GPL v3.0. All original upstream copyright notices in source files are preserved.
